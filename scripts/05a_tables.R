@@ -55,7 +55,7 @@ aer_etable(
 )
 
 access_dict <- c(DICT,
-    "z_a1_qty_pm_pc" = "Grain/member-month, subsidised (z)",
+    "z_a1_qty_pm_pc" = "Grain/member-month, subsidized (z)",
     "z_a1b_qty_pm_pc_2019" = "Grain/member-month, 2019 (z)",
     "z_a4_cards_per_100hh" = "Cards per 100 roll households (z)",
     "z_a5_hh_linked_share" = "Roll households with a card (z)")

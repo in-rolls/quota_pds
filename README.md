@@ -29,7 +29,7 @@ The causal test comes back a precise null. The pradhan in office at the 2021 sna
 | Targeting discretion | −0.021 | .59 |  |
 | Irregular delivery | +0.037 | .28 | .21 |
 | Ghost offtake per card | +0.011 | .66 |  |
-| Subsidised cards with no transactions | +0.001 | .96 |  |
+| Subsidized cards with no transactions | +0.001 | .96 |  |
 
 Nothing moves. The confidence interval on the index rules out effects larger than about a tenth of a standard deviation in either direction. Reservation history (2005-2015) without the sitting pradhan is equally flat, so the null is not a story about effects taking longer than one term. The second arm, women who *won* open (non-reserved) 2020 seats, is identified only conditional on observables and says the same thing: no outcome is significant, and the coefficients barely move as controls are added.
 
@@ -37,11 +37,11 @@ Two placebo outcomes say the design would have caught an effect if one existed. 
 
 ### Access and generosity
 
-The same machinery answers the benefit-side questions: do women pradhans deliver more grain, or get more families onto the rolls of the PDS itself? The measurement checks out almost embarrassingly well: subsidised households draw 5.01 kg per member-month against the NFSA entitlement of exactly 5 kg. The answers are again null:
+The same machinery answers the benefit-side questions: do women pradhans deliver more grain, or get more families onto the rolls of the PDS itself? The measurement checks out almost embarrassingly well: subsidized households draw 5.01 kg per member-month against the NFSA entitlement of exactly 5 kg. The answers are again null:
 
 | Outcome (standardized) | ITT estimate | p |
 |---|---|---|
-| Grain per member-month, subsidised cards | −0.038 | .20 |
+| Grain per member-month, subsidized cards | −0.038 | .20 |
 | Same, 2019 only (pre-PMGKAY) | −0.034 | .31 |
 | Grain per card-month, all cards | −0.003 | .94 |
 | Cards per 100 electoral-roll households | −0.039 | .42 |
@@ -59,14 +59,14 @@ Estimates live in `data/audit/04a_itt_estimates.csv`, `04b_open_seat_estimates.c
 
 | Outcome | Construction |
 |---|---|
-| Duplicate identities | +0.019 | .49 | .55 |
-| Photo reuse | −0.022 | .52 |  |
+| Duplicate identities | Share of cards sharing applicant name, father/husband name, and village with another card |
+| Photo reuse | Share of cards whose photograph appears on cards with 3+ distinct applicant names |
 | Excess ghosts | Card adults (25-70) with no counterpart in the 2018 electoral rolls via the [ration_roll_link](../ration_roll_link) person linkage, minus the same GP's absence rate for male household heads (30-60), which nets out linkage recall |
 | Dead souls | Cards listing a member aged 85+ |
-| Targeting discretion | −0.021 | .59 |  |
-| Delivery regularity | Share of subsidised cards served in 10+ of the last 12 months (reversed) |
-| Ghost offtake | Grain drawn by duplicate- or photo-flagged subsidised cards, per card |
-| No-transaction cards | Subsidised cards with no bills at all |
+| Targeting discretion | Absolute residual of subsidized-card share regressed on Census poverty predictors and district fixed effects |
+| Delivery regularity | Share of subsidized cards served in 10+ of the last 12 months (reversed) |
+| Ghost offtake | Grain drawn by duplicate- or photo-flagged subsidized cards, per card |
+| No-transaction cards | Subsidized cards with no bills at all |
 
 **Geography.** PDS panchayats map to LGD GP codes through the transliteration-and-skeleton cascade built in ration_roll_link (85% of cards bridge cleanly); reservation histories and election-to-LGD links come directly from [local_elections_rajasthan](https://github.com/in-rolls/local_elections_rajasthan).
 
