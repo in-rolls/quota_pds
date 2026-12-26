@@ -1,6 +1,6 @@
 # Do Women Pradhans Reduce Corruption in the PDS?
 
-India's Public Distribution System moves subsidized grain to roughly 800 million people through village-level Fair Price Shops, and gram panchayat (GP) heads, called pradhans or sarpanches, sit at the last mile of its administration. Rajasthan reserves a rotating subset of pradhan seats for women. This repository asks whether the GPs those women run show less PDS leakage, measured not by survey but by forensics on the 2021 ration-card census itself: 16 million rural cards, their 63 million member rosters, their photographs, and 200 million offtake transactions, joined to GP reservation histories and to the 2018 electoral rolls.
+India's Public Distribution System moves subsidized grain to roughly 800 million people through village-level Fair Price Shops, and gram panchayat (GP) heads, called pradhans or sarpanches, sit at the last mile of its administration. Rajasthan reserves a rotating subset of pradhan seats for women. This repository asks whether the GPs those women run show less PDS leakage, measured not by survey but by forensics on the 2021 ration-card census itself: 16 million rural cards, their 63 million member rosters, their photographs, and over 700 million transaction rows, joined to GP reservation histories and to the 2018 electoral rolls.
 
 **Author**: Gaurav Sood
 
@@ -82,7 +82,7 @@ Nothing large is committed; `data/audit/` holds aggregate audit CSVs without per
 | [local_elections_rajasthan](https://github.com/in-rolls/local_elections_rajasthan) | Canonical 2005–2020 election panel and LGD bridge | Immutable revision and SHA-256 in `data/sources.json` |
 | [quota_representation](https://github.com/in-rolls/quota_representation) | Census covariates by LGD code | Pinned `50fbe05` reference; only Census columns are read |
 
-Scale: 15.97M rural cards, 62.8M members, 13.6M cards bridged to 4,165 analysis GPs (49% reserved in 2020), 12.9M cards with transactions collapsed from 200M+ bills to card-month and card level (`data/transactions/bills.parquet` retains bill dates and grain quantities for month-level work, such as testing for electoral cycles in offtake).
+Scale: 15.97M rural cards, 62.8M members, 13.6M cards bridged to 4,165 analysis GPs (49% reserved in 2020), 11,479,148 cards in the transaction table aggregated from 705,565,344 bill rows (`data/transactions/bills.parquet` retains bill dates and grain quantities for month-level work, such as testing for electoral cycles in offtake).
 
 ## Reproduction
 
@@ -92,6 +92,15 @@ cd quota_pds && Rscript -e 'renv::restore()'
 export DATAVERSE_KEY=<your token>   # optional, files are public
 Rscript scripts/99_run_all.R
 ```
+
+After ingestion, keep `data/transactions/bills.parquet` and `card_offtake.parquet`.
+The analysis can run without the intermediate `card_month.parquet`. To restore it
+from the bills, run `make card-month`. This command works with the completion
+marker in place, leaves existing tables alone and requires no raw CSV. It checks
+the bill count before publishing the new file. Allow about 2.2 GiB for the
+output plus temporary DuckDB space. The pipeline removes monthly files it
+creates for aggregation after checking the final bill count. A normal rerun
+skips this step when the card table is current.
 
 Sibling directories expected at `../jaali` and `../ration_roll_link` (paths overridable via `JAALI_DIR` and `MILAAN_DIR`). The provenance stage also compares vendored utility functions with `../quota_marriage` (`QUOTA_MARRIAGE_DIR`); election data do not depend on its snapshots. Shared inputs resolve to `INDIA_DATA_HOME/{provider}/{ref}/{relative_path}`, with `INDIA_DATA_HOME` defaulting to `~/data`. A sibling file is used only if its SHA-256 matches; otherwise the immutable GitHub revision is downloaded, verified, and installed in the cache. Budget roughly 30 GB of transient disk and an hour, most of it the transaction download and scan. Every matching and construction stage writes an audit CSV to `data/audit/`.
 
