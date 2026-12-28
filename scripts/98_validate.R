@@ -57,3 +57,20 @@ test_that("study treatment rows match the canonical elected and reserved outcome
     expect_identical(treatment$winner_female_2020, panel$winner_woman_from_candidates_2020)
     expect_false(anyDuplicated(treatment$lgd_gp_code) > 0)
 })
+
+test_that("flagged offtake per card includes GPs with zero qualifying cards", {
+    gp <- arrow::read_parquet(here::here("data", "outcomes", "gp_outcomes.parquet"))
+    expect_true(all(is.finite(gp$o6b_ghost_offtake_pc)))
+    expect_equal(min(gp$o6b_ghost_offtake_pc), 0)
+    expect_identical(!is.na(gp$corruption_index), complete.cases(gp[grep("^z_o", names(gp))]))
+})
+
+test_that("permutation tests belong only to the five tested 2020 coefficients", {
+    itt <- read.csv(here::here("data", "audit", "04a_itt_estimates.csv"))
+    tested <- c("corruption_index", "z_o1_dup_share", "z_o6a_irregular",
+                "z_a1_qty_pm_pc", "z_a4_cards_per_100hh")
+    expect_false(anyDuplicated(itt[c("outcome", "term", "subset")]) > 0)
+    expected <- with(itt, subset == "full" & term == "treat_2020" & outcome %in% tested)
+    expect_equal(sum(expected), length(tested))
+    expect_identical(!is.na(itt$ri_p), expected)
+})

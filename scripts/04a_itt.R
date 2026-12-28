@@ -17,7 +17,8 @@ gp <- arrow::read_parquet(here("data", "outcomes", "gp_outcomes.parquet")) |>
     select(-any_of(c("dist_samiti_2020", "district"))) |>
     inner_join(arrow::read_parquet(here("data", "outcomes", "gp_treatment.parquet")),
                by = "lgd_gp_code") |>
-    filter(!is.na(treat_2020), !is.na(dist_samiti_2020))
+    filter(!is.na(treat_2020), !is.na(dist_samiti_2020)) |>
+    arrange(lgd_gp_code)  # DuckDB group order can vary across runs.
 
 OUTCOMES <- c("corruption_index",
               paste0("z_", c("o1_dup_share", "o2_photo_share", "o3_excess_ghost",
@@ -57,15 +58,18 @@ ri_p <- function(y, data, n_perm = N_RI) {
                              FUN = function(x) sample(x))
         coef(run_itt(y, d2))[["treat_2020"]]
     })
-    mean(abs(perms) >= abs(obs))
+    # Include the observed assignment in the Monte Carlo reference set.
+    (1 + sum(abs(perms) >= abs(obs))) / (n_perm + 1)
 }
 
 ri_results <- tibble(
     outcome = c("corruption_index", "z_o1_dup_share", "z_o6a_irregular",
                 "z_a1_qty_pm_pc", "z_a4_cards_per_100hh"),
+    term = "treat_2020",
     ri_p = vapply(outcome, ri_p, numeric(1), data = gp)
 )
-tidy <- tidy |> left_join(ri_results, by = "outcome")
+tidy <- tidy |> left_join(ri_results, by = c("outcome", "term"),
+                         relationship = "one-to-one")
 
 # Rotation-consistency subset: districts where 2015->2020 passes independence
 raj_panel <- arrow::read_parquet(source_path("raj_panel"))

@@ -29,6 +29,7 @@ STAGES <- c(
     "04b_open_seats.R",
     "04c_index_and_placebos.R",
     "05a_tables.R",
+    "05b_readme.R",
     "98_validate.R"
 )
 
