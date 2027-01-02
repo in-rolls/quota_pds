@@ -97,6 +97,15 @@ export DATAVERSE_KEY=<your token>   # optional, files are public
 Rscript scripts/99_run_all.R
 ```
 
+After ingestion, keep `data/transactions/bills.parquet` and `card_offtake.parquet`.
+The analysis can run without the intermediate `card_month.parquet`. To restore it
+from the bills, run `make card-month`. This command works with the completion
+marker in place, leaves existing tables alone and requires no raw CSV. It checks
+the bill count before publishing the new file. Allow about 2.2 GiB for the
+output plus temporary DuckDB space. The pipeline removes monthly files it
+creates for aggregation after checking the final bill count. A normal rerun
+skips this step when the card table is current.
+
 Sibling directories expected at `../jaali` and `../ration_roll_link` (paths overridable via `JAALI_DIR` and `MILAAN_DIR`). The provenance stage also compares vendored utility functions with `../quota_marriage` (`QUOTA_MARRIAGE_DIR`); election data do not depend on its snapshots. Shared inputs resolve to `INDIA_DATA_HOME/{provider}/{ref}/{relative_path}`, with `INDIA_DATA_HOME` defaulting to `~/data`. A sibling file is used only if its SHA-256 matches; otherwise the immutable GitHub revision is downloaded, verified, and installed in the cache. Budget roughly 30 GB of transient disk and an hour, most of it the transaction download and scan. Every matching and construction stage writes an audit CSV to `data/audit/`.
 
 The November 2026 update to `local_elections_rajasthan` `854c415` increased the four-election panel from 5,334 to 6,024 GPs and linked GPs from 4,728 to 5,311. The analysis sample grew from 4,165 to 4,656 GPs. With that panel, counting zero flagged grain where no subsidized card qualifies raises the index regression sample from 1,938 to 2,963 and changes the estimate from −0.014 to +0.012.
