@@ -51,7 +51,7 @@ The APL classification share (p = .970) and benchmark absence rate (p = .829) sh
 | Share of roll households linked to a card | 2877 | -0.015 | 0.548 |  |
 <!-- access:end -->
 
-The average across GPs is 5.03 kg of recorded grain per stated subsidized member-month. The estimate of −0.030 standard deviations corresponds to about −0.016 kg. The 2019 outcome predates the election and serves as a check on preexisting differences. In open seats, the grain-per-card association changes from +0.107 (p = .029) to +0.096 (p = .054) after adjustment. Neither household measure establishes coverage. The count ratio can exceed 100 when the roll denominator is incomplete, and the linked share also depends on matching accuracy.
+The average across GPs is 5.03 kg of recorded grain per stated subsidized member-month. The estimate of −0.030 standard deviations corresponds to about −0.016 kg. The 2019 outcome predates the election and serves as a check on preexisting differences. In open seats, the grain-per-card association is +0.107 (p = .029, 2,364 GPs) without controls and +0.096 (p = .054) with them, in the 2,349 GPs that have the controls. Neither household measure establishes coverage. The count ratio can exceed 100 when the roll denominator is incomplete, and the linked share also depends on matching accuracy.
 
 Estimates live in `data/audit/04a_itt_estimates.csv`, `04b_open_seat_estimates.csv`, `04c_placebo_estimates.csv`, and `04c_component_qvalues.csv`; formatted tables in `tabs/` (leakage: `itt_main.tex`, access: `access_main.tex`).
 
@@ -101,7 +101,7 @@ Sibling directories expected at `../jaali` and `../ration_roll_link` (paths over
 
 The November 2026 update to `local_elections_rajasthan` `854c415` increased the four-election panel from 5,334 to 6,024 GPs and linked GPs from 4,728 to 5,311. The analysis sample grew from 4,165 to 4,656 GPs. With that panel, counting zero flagged grain where no subsidized card qualifies raises the index regression sample from 1,938 to 2,963 and changes the estimate from −0.014 to +0.012.
 
-The source lists 85,129 cards more than once because some panchayats were scraped repeatedly. Earlier versions counted each such card 8 or more times after the geographic join and marked it as a duplicate of itself. Counting every card once lowers the duplicate-identity share from 6.4% to 1.2%, removes 634,439 repeated rows and changes the index estimate from +0.012 to +0.007.
+The source lists 85,129 cards more than once because some panchayats were scraped repeatedly. Earlier versions counted 79,543 of them 8 or more times after the geographic join and marked nearly all as duplicates of themselves. Counting every card once lowers the duplicate-identity share from 6.4% to 1.2%, removes 634,439 repeated rows and changes the index estimate from +0.012 to +0.007.
 
 Run `make tables` to refresh the formatted tables and both ITT tables above after fitting the models. Run `make check` to verify the README tables and analysis checks.
 
