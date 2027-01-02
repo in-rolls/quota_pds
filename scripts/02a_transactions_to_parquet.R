@@ -130,12 +130,6 @@ if (monthly_only) {
         GROUP BY 1 ORDER BY 1", dbQuoteString(con, bills_pq)))
     write_audit(month_series, "02a_month_series.csv")
 
-    max_month <- as.Date(dbGetQuery(con, sprintf("
-        SELECT max(date_trunc('month', bill_date)) AS m
-        FROM read_parquet(%s)
-        WHERE bill_date IS NOT NULL AND bill_date <= current_date",
-        dbQuoteString(con, bills_pq)))$m)
-
     build_card_month(con, bills_pq, card_month_pq)
 }
 
@@ -143,12 +137,10 @@ if (monthly_only) {
 # recreate the monthly file unless the card features need rebuilding.
 if (!monthly_only && (ingest || !file.exists(offtake_pq) ||
     !"qty_2019" %in% names(arrow::open_dataset(offtake_pq)$schema))) {
-    if (!ingest) {
-        if (!had_months) build_card_month(con, bills_pq, card_month_pq)
-        max_month <- as.Date(dbGetQuery(con, sprintf(
-            "SELECT max(month) AS m FROM read_parquet(%s) WHERE month <= current_date",
-            dbQuoteString(con, card_month_pq)))$m)
-    }
+    if (!ingest && !had_months) build_card_month(con, bills_pq, card_month_pq)
+    max_month <- as.Date(dbGetQuery(con, sprintf(
+        "SELECT max(month) AS m FROM read_parquet(%s) WHERE month <= current_date",
+        dbQuoteString(con, card_month_pq)))$m)
     last12_start <- seq(max_month, length.out = 2, by = "-11 months")[2]
     build_offtake(con, card_month_pq, offtake_pq, last12_start)
     if (!had_months) file.remove(card_month_pq)

@@ -77,4 +77,25 @@ test_that("card months can be restored independently of completed ingestion", {
     expect_true(file.exists(bills))
     expect_false(file.exists(months))
     expect_equal(arrow::read_parquet(cards)$qty_2019, 6.5)
+
+    # Fresh and recovered tables must agree when a bill is post-dated.
+    unlink(c(flag, cards, bills))
+    this_month <- as.Date(format(Sys.Date(), "%Y-%m-01"))
+    dates <- c(
+        seq(this_month, length.out = 2, by = "-12 months")[2],
+        seq(this_month, length.out = 2, by = "-1 month")[2],
+        Sys.Date() + 1
+    )
+    readr::write_csv(data.frame(
+        Ration_Card_Number = "1",
+        Bill_Date = paste(format(dates, "%d"), month.abb[as.integer(format(dates, "%m"))],
+                          format(dates, "%Y 10:00")),
+        Quantity_of_Food = c("1 kg", "2 kg", "4 kg"),
+        Type_of_Food = "चावल"
+    ), raw)
+    run_stage()
+    fresh <- as.data.frame(arrow::read_parquet(cards))
+    unlink(cards)
+    run_stage()
+    expect_equal(as.data.frame(arrow::read_parquet(cards)), fresh)
 })
