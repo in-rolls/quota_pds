@@ -58,6 +58,14 @@ test_that("study treatment rows match the canonical elected and reserved outcome
     expect_false(anyDuplicated(treatment$lgd_gp_code) > 0)
 })
 
+test_that("each card is counted once", {
+    cards <- arrow::read_parquet(here::here("data", "cards", "card_flags.parquet"),
+                                 col_select = "card_no")
+    expect_false(anyDuplicated(cards$card_no) > 0)
+    stats <- read.csv(here::here("data", "audit", "02b_card_flag_stats.csv"))
+    expect_equal(stats$n_cards, nrow(cards))
+})
+
 test_that("flagged offtake per card includes GPs with zero qualifying cards", {
     gp <- arrow::read_parquet(here::here("data", "outcomes", "gp_outcomes.parquet"))
     expect_true(all(is.finite(gp$o6b_ghost_offtake_pc)))

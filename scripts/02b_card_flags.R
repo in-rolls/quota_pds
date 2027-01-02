@@ -23,17 +23,53 @@ members_glob <- file.path(MILAAN_MEMBERS_HH, "*", "*.parquet")
 links_glob <- file.path(MILAAN_PERSON_LINKS, "*.parquet")
 
 dbExecute(con, sprintf("CREATE OR REPLACE TEMP TABLE bridge AS
-    SELECT panchayat_code, block_code, district_code, lgd_gp_code
+    SELECT DISTINCT panchayat_code, block_code, district_code, lgd_gp_code
     FROM read_parquet(%s)", dbQuoteString(con, MILAAN_BRIDGE)))
 
-# Duplicate identities over the FULL card set (fire2 logic in duckdb)
+# 42 panchayats were scraped more than once. Their cards repeat in the card file
+# and their keys repeat in the bridge, so an unguarded join returns each card 8
+# or more times and marks it as a duplicate of itself. Count every card once.
 dbExecute(con, sprintf("
+    CREATE OR REPLACE TEMP VIEW card_rows AS
+    SELECT * FROM read_parquet(%s, hive_partitioning = true)",
+    dbQuoteString(con, cards_glob)))
+dbExecute(con, "
+    CREATE OR REPLACE TEMP TABLE repeated AS
+    SELECT DISTINCT ON (card_no) *
+    FROM card_rows
+    WHERE card_no IN (SELECT card_no FROM card_rows GROUP BY 1 HAVING count(*) > 1)
+    ORDER BY card_no, applicant_dev, father_dev, n_members_stated")
+dbExecute(con, "
+    CREATE OR REPLACE TEMP VIEW cards AS
+    SELECT * FROM card_rows
+    WHERE card_no NOT IN (SELECT card_no FROM repeated)
+    UNION ALL
+    SELECT * FROM repeated")
+
+# The household file also lists a member once per candidate GP.
+dbExecute(con, sprintf("
+    CREATE OR REPLACE TEMP VIEW members AS
+    SELECT DISTINCT card_no, member_no, age_2021, relationship_dev
+    FROM read_parquet(%s, hive_partitioning = true)",
+    dbQuoteString(con, members_glob)))
+
+expect_unique <- function(table, key) {
+    extra <- dbGetQuery(con, sprintf(
+        "SELECT count(*) - count(DISTINCT (%s)) AS n FROM %s", key, table))$n
+    if (extra > 0) stop(extra, " repeated keys in ", table, ": ", key)
+}
+expect_unique("bridge", "panchayat_code, block_code, district_code")
+expect_unique("cards", "card_no")
+expect_unique("members", "card_no, member_no")
+
+# Duplicate identities over the FULL card set (fire2 logic in duckdb)
+dbExecute(con, "
     CREATE OR REPLACE TEMP TABLE dup AS
     SELECT applicant_dev, father_dev, village_code
-    FROM read_parquet(%s, hive_partitioning = true)
+    FROM cards
     WHERE applicant_dev != '' AND father_dev != ''
     GROUP BY 1, 2, 3
-    HAVING count(*) > 1", dbQuoteString(con, cards_glob)))
+    HAVING count(*) > 1")
 
 # Photo reuse: md5 shared by cards carrying >= PHOTO_REUSE_MIN_NAMES names.
 # Zero-byte images all share the empty-file md5 (jaali's 42k-card exact_1
@@ -46,14 +82,13 @@ dbExecute(con, sprintf("
         WHERE size > 0
     ), j AS (
         SELECT m.md5, m.card_no, c.applicant_dev
-        FROM m JOIN read_parquet(%s, hive_partitioning = true) c USING (card_no)
+        FROM m JOIN cards c USING (card_no)
     ), bad AS (
         SELECT md5 FROM j GROUP BY md5
         HAVING count(DISTINCT applicant_dev) >= %d
     )
     SELECT DISTINCT j.card_no FROM j JOIN bad USING (md5)",
-    dbQuoteString(con, PHOTO_MANIFEST), dbQuoteString(con, cards_glob),
-    PHOTO_REUSE_MIN_NAMES))
+    dbQuoteString(con, PHOTO_MANIFEST), PHOTO_REUSE_MIN_NAMES))
 
 # Ghost and benchmark absence from milaan members + person links
 dbExecute(con, sprintf("
@@ -73,14 +108,13 @@ dbExecute(con, sprintf("
                             AND m.age_2021 BETWEEN %d AND %d
                             AND l.card_no IS NULL) AS n_bench_absent,
            max(CASE WHEN m.age_2021 >= %d THEN 1 ELSE 0 END) AS dead_soul
-    FROM read_parquet(%s, hive_partitioning = true) m
+    FROM members m
     LEFT JOIN linked l ON m.card_no = l.card_no AND m.member_no = l.member_no
     GROUP BY m.card_no",
     GHOST_AGE_MIN, GHOST_AGE_MAX, GHOST_AGE_MIN, GHOST_AGE_MAX,
     BENCHMARK_AGE_MIN, BENCHMARK_AGE_MAX,
     BENCHMARK_AGE_MIN, BENCHMARK_AGE_MAX,
-    DEAD_SOUL_AGE,
-    dbQuoteString(con, members_glob)))
+    DEAD_SOUL_AGE))
 
 dbExecute(con, sprintf("
     COPY (
@@ -94,7 +128,7 @@ dbExecute(con, sprintf("
                g.dead_soul,
                t.n_months_last12, t.n_months_2019, t.qty_last12, t.qty_2019,
                t.n_bills
-        FROM read_parquet(%s, hive_partitioning = true) c
+        FROM cards c
         JOIN bridge b ON c.panchayat_code = b.panchayat_code
                      AND c.block_code = b.block_code
                      AND c.district_code = b.district_code
@@ -105,7 +139,6 @@ dbExecute(con, sprintf("
         LEFT JOIN ghost g ON c.card_no = g.card_no
         LEFT JOIN read_parquet(%s) t ON c.card_no = t.card_no
     ) TO %s (FORMAT PARQUET, COMPRESSION ZSTD)",
-    dbQuoteString(con, cards_glob),
     dbQuoteString(con, here("data", "transactions", "card_offtake.parquet")),
     dbQuoteString(con, here("data", "cards", "card_flags.parquet"))))
 
