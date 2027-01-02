@@ -23,6 +23,7 @@ DICT <- c(
 )
 
 aer_etable(
+    digits = "r2",
     models[c("corruption_index", "z_o1_dup_share", "z_o2_photo_share",
              "z_o3_excess_ghost", "z_o6a_irregular")],
     file = here("tabs", "itt_main.tex"),
@@ -47,6 +48,7 @@ open_models <- lapply(
         data = gp, weights = ~n_cards, cluster = ~dist_samiti_2020))
 
 aer_etable(
+    digits = "r2",
     open_models,
     file = here("tabs", "open_seats.tex"),
     dict = DICT,
@@ -61,6 +63,7 @@ access_dict <- c(DICT,
     "z_a5_hh_linked_share" = "Roll households with a card (z)")
 
 aer_etable(
+    digits = "r2",
     models[c("z_a1_qty_pm_pc", "z_a1b_qty_pm_pc_2019",
              "z_a4_cards_per_100hh", "z_a5_hh_linked_share")],
     file = here("tabs", "access_main.tex"),
@@ -71,5 +74,10 @@ aer_etable(
         " (the PMGKAY free-grain period) except the 2019 column.",
         " Coverage denominators are 2018 electoral-roll households.")
 )
+
+for (name in c("itt_main.tex", "open_seats.tex", "access_main.tex")) {
+    path <- here("tabs", name)
+    writeLines(trimws(readLines(path), which = "right"), path)
+}
 
 message("05a complete")
