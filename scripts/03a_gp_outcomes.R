@@ -31,7 +31,7 @@ gp <- dbGetQuery(con, sprintf("
                 CASE WHEN n_months_last12 >= %d THEN 1.0 ELSE 0 END
             END) AS o6a_regular_delivery,
         sum(CASE WHEN (dup_identity OR photo_reuse) AND poor
-                 THEN coalesce(qty_last12, 0) END) / count(*)
+                 THEN coalesce(qty_last12, 0) ELSE 0 END) / count(*)
             AS o6b_ghost_offtake_pc,
         avg(CASE WHEN poor AND n_bills IS NULL THEN 1.0 ELSE 0 END)
             AS o6d_subsidised_no_tx
