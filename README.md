@@ -128,6 +128,10 @@ After preparing inputs, run `Rscript scripts/98_validate.R` for source checks an
 
 Chattopadhyay and Duflo (2004, *Econometrica*) established that women pradhans change public-goods allocation; Beaman et al. (2012, *Science*) argued that exposure to them changes aspirations. This study examines how reservation relates to administrative markers and recorded grain in Rajasthan around the 2021 snapshot.
 
+## License
+
+Code is released under the [MIT License](LICENSE). The underlying ration-card and electoral-roll data are not included and remain subject to their own terms.
+
 <!-- adjacent:start -->
 
 ## 🔗 Adjacent Repositories
